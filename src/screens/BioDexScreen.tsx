@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import {
+  Alert,
   FlatList,
   Image,
   Modal,
@@ -69,8 +70,17 @@ export const BioDexScreen: React.FC = () => {
   const handleDeleteSelected = async () => {
     if (!selectedItem) return;
     const id = selectedItem.id;
-    setSelectedItem(null);
-    await removeInventoryItem(id);
+    try {
+      await removeInventoryItem(id);
+      setSelectedItem(null);
+    } catch (error) {
+      Alert.alert(
+        'Delete Failed',
+        error instanceof Error
+          ? error.message
+          : 'Could not delete specimen from Supabase.'
+      );
+    }
   };
 
   const renderInventoryCard = ({ item }: { item: InventoryItem }) => (
@@ -79,7 +89,13 @@ export const BioDexScreen: React.FC = () => {
       style={styles.inventoryCard}
       onPress={() => setSelectedItem(item)}
     >
-      <Image source={{ uri: item.photoUri }} style={styles.thumb} />
+      {item.photoUri ? (
+        <Image source={{ uri: item.photoUri }} style={styles.thumb} />
+      ) : (
+        <View style={[styles.thumb, styles.thumbPlaceholder]}>
+          <Ionicons name="leaf-outline" size={26} color={colors.secondary} />
+        </View>
+      )}
       <View style={styles.cardBody}>
         <View style={styles.cardTopRow}>
           <CategoryBadge category={item.category} compact />
@@ -220,10 +236,22 @@ export const BioDexScreen: React.FC = () => {
                   bounces={false}
                 >
                   <View style={styles.detailImageWrap}>
-                    <Image
-                      source={{ uri: selectedItem.photoUri }}
-                      style={styles.detailImage}
-                    />
+                    {selectedItem.photoUri ? (
+                      <Image
+                        source={{ uri: selectedItem.photoUri }}
+                        style={styles.detailImage}
+                      />
+                    ) : (
+                      <View
+                        style={[styles.detailImage, styles.thumbPlaceholder]}
+                      >
+                        <Ionicons
+                          name="leaf-outline"
+                          size={48}
+                          color={colors.secondary}
+                        />
+                      </View>
+                    )}
                     <Pressable
                       onPress={() => setSelectedItem(null)}
                       style={styles.modalCloseBtn}
@@ -499,6 +527,10 @@ const styles = StyleSheet.create({
     height: 88,
     borderRadius: radii.md,
     backgroundColor: colors.surfaceDim,
+  },
+  thumbPlaceholder: {
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   cardBody: {
     flex: 1,

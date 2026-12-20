@@ -82,6 +82,8 @@ export interface UserProfile {
   level: number;
   xp: number;
   xpToNextLevel: number;
+  avatarUri?: string | null;
+  frameStyle?: 'classic' | 'gold' | 'emerald' | 'bronze';
   createdAt: string;
 }
 

@@ -61,7 +61,13 @@ const NEARBY_SPECIES = [
 export const HomeScreen: React.FC = () => {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<BottomTabNavigationProp<RootTabParamList>>();
-  const { user, inventory, openAuthOrProfile, addInventoryItem } = useAppState();
+  const {
+    user,
+    inventory,
+    openAuthOrProfile,
+    openSettingsModal,
+    addInventoryItem,
+  } = useAppState();
 
   const [mapModalVisible, setMapModalVisible] = useState(false);
   const [selectedCategory, setSelectedCategory] =
@@ -250,6 +256,13 @@ export const HomeScreen: React.FC = () => {
         notes: result.notes,
       });
       setSavedToInventory(true);
+    } catch (error) {
+      Alert.alert(
+        'Save Failed',
+        error instanceof Error
+          ? error.message
+          : 'Could not save specimen to Supabase.'
+      );
     } finally {
       setSaving(false);
     }
@@ -271,8 +284,8 @@ export const HomeScreen: React.FC = () => {
           <BirdBadgeFrame
             size={58}
             initials={initials}
-            photoUri={(user as any)?.avatarUri ?? null}
-            frameStyle={(user as any)?.frameStyle ?? 'classic'}
+            photoUri={user?.avatarUri ?? null}
+            frameStyle={user?.frameStyle ?? 'classic'}
             onPress={openAuthOrProfile}
           />
 
@@ -286,10 +299,22 @@ export const HomeScreen: React.FC = () => {
           </View>
         </View>
 
-        <MinimapHUD
-          onPress={() => setMapModalVisible(true)}
-          pinnedCount={pinnedSpecimenCount}
-        />
+        <View style={styles.topRightCluster} pointerEvents="box-none">
+          <TouchableOpacity
+            activeOpacity={0.85}
+            onPress={openSettingsModal}
+            style={styles.settingsGearBtn}
+            accessibilityRole="button"
+            accessibilityLabel="Open Settings"
+          >
+            <Ionicons name="settings-outline" size={20} color={colors.primary} />
+          </TouchableOpacity>
+
+          <MinimapHUD
+            onPress={() => setMapModalVisible(true)}
+            pinnedCount={pinnedSpecimenCount}
+          />
+        </View>
       </View>
 
       <SpecimenMapModal
@@ -596,6 +621,22 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
+  },
+  topRightCluster: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 8,
+  },
+  settingsGearBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: 'rgba(255, 255, 255, 0.94)',
+    borderWidth: 1.5,
+    borderColor: colors.outline,
+    alignItems: 'center',
+    justifyContent: 'center',
+    ...shadows.floating,
   },
   nameChip: {
     backgroundColor: 'rgba(255, 255, 255, 0.94)',

@@ -14,8 +14,14 @@ import { useAppState } from '../context/AppStateContext';
 import { colors, fontFamilies, radii, shadows, spacing, typography } from '../theme/tokens';
 
 export const ProfileScreen: React.FC = () => {
-  const { user, inventory, profileModalVisible, closeProfileModal, logoutUser } =
-    useAppState();
+  const {
+    user,
+    inventory,
+    profileModalVisible,
+    closeProfileModal,
+    openSettingsModal,
+    logoutUser,
+  } = useAppState();
 
   if (!user) return null;
 
@@ -37,9 +43,24 @@ export const ProfileScreen: React.FC = () => {
       <SafeAreaView style={styles.safeArea}>
         <View style={styles.topBar}>
           <Text style={typography.headlineMd}>Explorer Profile</Text>
-          <TouchableOpacity onPress={closeProfileModal} style={styles.closeBtn}>
-            <Ionicons name="close" size={20} color={colors.ink} />
-          </TouchableOpacity>
+          <View style={styles.topBarActions}>
+            <TouchableOpacity
+              onPress={openSettingsModal}
+              style={styles.closeBtn}
+              accessibilityRole="button"
+              accessibilityLabel="Open Settings"
+            >
+              <Ionicons name="settings-outline" size={20} color={colors.primary} />
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={closeProfileModal}
+              style={styles.closeBtn}
+              accessibilityRole="button"
+              accessibilityLabel="Close Profile"
+            >
+              <Ionicons name="close" size={20} color={colors.ink} />
+            </TouchableOpacity>
+          </View>
         </View>
 
         <ScrollView contentContainerStyle={styles.content}>
@@ -54,13 +75,11 @@ export const ProfileScreen: React.FC = () => {
                 <Text style={typography.bodyMd}>{user.email}</Text>
                 <View style={styles.providerChip}>
                   <Ionicons
-                    name={user.provider === 'google' ? 'logo-google' : 'mail'}
+                    name="cloud-done-outline"
                     size={12}
                     color={colors.primary}
                   />
-                  <Text style={styles.providerText}>
-                    {user.provider === 'google' ? 'Google Demo' : 'Email Demo'}
-                  </Text>
+                  <Text style={styles.providerText}>Supabase Account</Text>
                 </View>
               </View>
             </View>
@@ -109,14 +128,14 @@ export const ProfileScreen: React.FC = () => {
             </View>
           </View>
 
-          {/* Log Out */}
+          {/* Sign Out */}
           <TouchableOpacity
             activeOpacity={0.85}
             style={styles.logoutBtn}
-            onPress={logoutUser}
+            onPress={() => void logoutUser()}
           >
             <Ionicons name="log-out-outline" size={18} color={colors.error} />
-            <Text style={styles.logoutText}>Log Out</Text>
+            <Text style={styles.logoutText}>Sign Out</Text>
           </TouchableOpacity>
         </ScrollView>
       </SafeAreaView>
@@ -135,6 +154,11 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: spacing.page,
     paddingVertical: spacing.md,
+  },
+  topBarActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
   },
   closeBtn: {
     width: 36,

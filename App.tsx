@@ -1,5 +1,5 @@
 import 'react-native-reanimated';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import {
   Inter_400Regular,
@@ -9,12 +9,15 @@ import {
   useFonts,
 } from '@expo-google-fonts/inter';
 import { DefaultTheme, NavigationContainer } from '@react-navigation/native';
+import { Session } from '@supabase/supabase-js';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { AuthModal } from './src/components/AuthModal';
+import { SettingsModal } from './src/components/SettingsModal';
 import { SplashOverlay } from './src/components/SplashOverlay';
 import { AppStateProvider } from './src/context/AppStateContext';
+import { supabase } from './src/lib/supabase';
 import { AppNavigator } from './src/navigation/AppNavigator';
+import { AuthScreen } from './src/screens/AuthScreen';
 import { ProfileScreen } from './src/screens/ProfileScreen';
 import { colors } from './src/theme/tokens';
 
@@ -39,9 +42,41 @@ export default function App() {
     Inter_700Bold,
   });
 
+  const [session, setSession] = useState<Session | null>(null);
+  const [sessionChecked, setSessionChecked] = useState(false);
   const [splashVisible, setSplashVisible] = useState(true);
 
-  if (!fontsLoaded) {
+  useEffect(() => {
+    let mounted = true;
+
+    supabase.auth
+      .getSession()
+      .then(({ data }) => {
+        if (!mounted) return;
+        setSession(data.session ?? null);
+        setSessionChecked(true);
+      })
+      .catch(() => {
+        if (!mounted) return;
+        setSession(null);
+        setSessionChecked(true);
+      });
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      if (!mounted) return;
+      setSession(nextSession);
+      setSessionChecked(true);
+    });
+
+    return () => {
+      mounted = false;
+      subscription.unsubscribe();
+    };
+  }, []);
+
+  if (!fontsLoaded || !sessionChecked) {
     return (
       <View style={styles.bootContainer}>
         <StatusBar style="dark" />
@@ -51,19 +86,23 @@ export default function App() {
 
   return (
     <SafeAreaProvider>
-      <AppStateProvider>
-        <View style={styles.root}>
-          <StatusBar style="dark" />
-          <NavigationContainer theme={BioQuestTheme}>
-            <AppNavigator />
-          </NavigationContainer>
-          <AuthModal />
-          <ProfileScreen />
-          {splashVisible ? (
-            <SplashOverlay onFinish={() => setSplashVisible(false)} />
-          ) : null}
-        </View>
-      </AppStateProvider>
+      <View style={styles.root}>
+        <StatusBar style="dark" />
+        {!session ? (
+          <AuthScreen />
+        ) : (
+          <AppStateProvider session={session}>
+            <NavigationContainer theme={BioQuestTheme}>
+              <AppNavigator />
+            </NavigationContainer>
+            <ProfileScreen />
+            <SettingsModal />
+          </AppStateProvider>
+        )}
+        {splashVisible ? (
+          <SplashOverlay onFinish={() => setSplashVisible(false)} />
+        ) : null}
+      </View>
     </SafeAreaProvider>
   );
 }
@@ -78,4 +117,3 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
 });
-
