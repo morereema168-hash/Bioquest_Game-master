@@ -11,8 +11,6 @@ import {
   View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
-import { useNavigation } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { CategoryBadge } from '../components/CategoryBadge';
 import { OwlEmblem } from '../components/OwlEmblem';
@@ -25,7 +23,6 @@ import { colors, fontFamilies, radii, shadows, spacing, typography } from '../th
 import {
   ClassificationSource,
   InventoryItem,
-  RootTabParamList,
 } from '../types';
 
 type BioDexTab = 'cards' | 'inventory';
@@ -65,7 +62,6 @@ function formatSourceLabel(source: ClassificationSource): string {
 }
 
 export const BioDexScreen: React.FC = () => {
-  const navigation = useNavigation<BottomTabNavigationProp<RootTabParamList>>();
   const { inventory, removeInventoryItem } = useAppState();
   const [activeTab, setActiveTab] = useState<BioDexTab>('inventory');
   const [selectedItem, setSelectedItem] = useState<InventoryItem | null>(null);
@@ -196,21 +192,7 @@ export const BioDexScreen: React.FC = () => {
         </ScrollView>
       ) : inventory.length === 0 ? (
         <View style={styles.emptyInventory}>
-          <View style={styles.emptyIconCircle}>
-            <Ionicons name="camera-outline" size={34} color={colors.primary} />
-          </View>
-          <Text style={styles.emptyTitle}>No Specimens Captured Yet</Text>
-          <Text style={styles.emptyBody}>
-            Use the Camera tab to photograph a plant or creature and save it to your BioDex Inventory.
-          </Text>
-          <TouchableOpacity
-            activeOpacity={0.88}
-            style={styles.goCameraBtn}
-            onPress={() => navigation.navigate('Camera')}
-          >
-            <Ionicons name="camera" size={18} color={colors.surfaceCard} />
-            <Text style={styles.goCameraText}>Open Field Scanner</Text>
-          </TouchableOpacity>
+          <Text style={styles.emptyTitle}>No specimen captured yet</Text>
         </View>
       ) : (
         <FlatList

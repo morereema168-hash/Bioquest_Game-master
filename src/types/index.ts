@@ -1,6 +1,6 @@
 export type SpeciesCategory = 'Plant' | 'Bird' | 'Insect' | 'Animal';
 
-export type CaptureCategoryInput = 'plant' | 'insect' | 'animal';
+export type CaptureCategoryInput = 'plant' | 'insect' | 'bird' | 'animal';
 
 export type CaptureOrigin = 'camera' | 'gallery';
 
@@ -61,6 +61,11 @@ export interface SpeciesClassificationBase {
 
 export type ClassificationResult = SpeciesClassificationBase;
 
+export type AutoClassifyOutcome =
+  | ({ status: 'matched' } & ClassificationResult)
+  | { status: 'no_match'; message: string; reason?: string }
+  | { status: 'error'; message: string };
+
 export interface InventoryItem extends SpeciesClassificationBase {
   id: string;
   photoUri: string;
@@ -82,7 +87,6 @@ export interface UserProfile {
 
 export type RootTabParamList = {
   Home: undefined;
-  Camera: undefined;
   BioDex: undefined;
   Arena: undefined;
 };
