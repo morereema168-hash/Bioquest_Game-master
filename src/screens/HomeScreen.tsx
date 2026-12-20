@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BirdBadgeFrame } from '../components/BirdBadgeFrame';
 import { CategoryBadge } from '../components/CategoryBadge';
+import { CategoryBackdrop } from '../components/CategoryBackdrop';
 import {
   ActivityIndicator,
   Alert,
@@ -249,6 +250,8 @@ export const HomeScreen: React.FC = () => {
 
   return (
     <View style={styles.container}>
+      <CategoryBackdrop category={selectedCategory} />
+
       {/* Top HUD Overlay */}
       <View
         style={[styles.topHudRow, { paddingTop: topHudPadding }]}
