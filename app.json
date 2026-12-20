@@ -1,0 +1,52 @@
+{
+  "expo": {
+    "name": "BioQuest",
+    "slug": "bioquest",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#EFF6E0",
+    "ios": {
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSCameraUsageDescription": "BioQuest uses the camera to photograph plants and wildlife for species identification.",
+        "NSPhotoLibraryUsageDescription": "BioQuest accesses your photo library so you can select existing wildlife photos to classify.",
+        "NSLocationWhenInUseUsageDescription": "BioQuest records your discovery location when you capture a species."
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#EFF6E0",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "permissions": [
+        "android.permission.CAMERA",
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.ACCESS_FINE_LOCATION"
+      ]
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-font",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "BioQuest accesses your photos so you can identify species from your gallery.",
+          "cameraPermission": "BioQuest uses the camera to capture and identify plants and wildlife."
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "BioQuest tags captured species with your discovery coordinates."
+        }
+      ]
+    ]
+  }
+}

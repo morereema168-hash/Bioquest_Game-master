@@ -1,0 +1,154 @@
+import React, { useEffect, useRef } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+import Animated, {
+  Easing,
+  runOnJS,
+  useAnimatedStyle,
+  useSharedValue,
+  withDelay,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated';
+import { colors, fontFamilies, spacing } from '../theme/tokens';
+import { OwlEmblem } from './OwlEmblem';
+
+interface SplashOverlayProps {
+  onFinish: () => void;
+}
+
+export const SplashOverlay: React.FC<SplashOverlayProps> = ({ onFinish }) => {
+  const finishedRef = useRef(false);
+  const owlScale = useSharedValue(0.45);
+  const owlOpacity = useSharedValue(0);
+  const titleTranslateY = useSharedValue(26);
+  const titleOpacity = useSharedValue(0);
+  const containerOpacity = useSharedValue(1);
+
+  const handleDone = () => {
+    if (finishedRef.current) return;
+    finishedRef.current = true;
+    onFinish();
+  };
+
+  useEffect(() => {
+    owlOpacity.value = withTiming(1, { duration: 380, easing: Easing.out(Easing.quad) });
+    owlScale.value = withSpring(1, { damping: 12, stiffness: 150 });
+
+    titleOpacity.value = withDelay(
+      280,
+      withTiming(1, { duration: 480, easing: Easing.out(Easing.cubic) })
+    );
+    titleTranslateY.value = withDelay(
+      280,
+      withTiming(0, { duration: 520, easing: Easing.out(Easing.cubic) })
+    );
+
+    // Fade out into the Home screen after ~2.2 seconds
+    containerOpacity.value = withDelay(
+      1800,
+      withTiming(
+        0,
+        { duration: 420, easing: Easing.inOut(Easing.quad) },
+        (finished) => {
+          if (finished) {
+            runOnJS(handleDone)();
+          }
+        }
+      )
+    );
+  }, []);
+
+  const containerStyle = useAnimatedStyle(() => ({
+    opacity: containerOpacity.value,
+  }));
+
+  const owlStyle = useAnimatedStyle(() => ({
+    opacity: owlOpacity.value,
+    transform: [{ scale: owlScale.value }],
+  }));
+
+  const titleStyle = useAnimatedStyle(() => ({
+    opacity: titleOpacity.value,
+    transform: [{ translateY: titleTranslateY.value }],
+  }));
+
+  return (
+    <Animated.View style={[styles.overlay, containerStyle]} pointerEvents="auto">
+      <View style={styles.content}>
+        <Animated.View style={[styles.owlWrapper, owlStyle]}>
+          <OwlEmblem size={144} pulseScanner />
+        </Animated.View>
+
+        <Animated.View style={[styles.titleBlock, titleStyle]}>
+          <Text style={styles.brandTitle}>BioQuest</Text>
+          <Text style={styles.brandSubtitle}>Quest into the Wild</Text>
+        </Animated.View>
+      </View>
+
+      <Animated.View style={[styles.footerTag, titleStyle]}>
+        <View style={styles.dot} />
+        <Text style={styles.footerText}>Urban Field Explorer</Text>
+      </Animated.View>
+    </Animated.View>
+  );
+};
+
+const styles = StyleSheet.create({
+  overlay: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    backgroundColor: colors.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 100,
+  },
+  content: {
+    alignItems: 'center',
+    paddingHorizontal: spacing.page,
+  },
+  owlWrapper: {
+    marginBottom: spacing.lg,
+  },
+  titleBlock: {
+    alignItems: 'center',
+  },
+  brandTitle: {
+    fontFamily: fontFamilies.bold,
+    fontSize: 36,
+    fontWeight: '700',
+    color: colors.primary,
+    letterSpacing: -0.5,
+  },
+  brandSubtitle: {
+    fontFamily: fontFamilies.semiBold,
+    fontSize: 16,
+    fontWeight: '600',
+    color: colors.secondaryDeep,
+    marginTop: spacing.xxs,
+    letterSpacing: 0.4,
+  },
+  footerTag: {
+    position: 'absolute',
+    bottom: 54,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  dot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: colors.scannerBlue,
+  },
+  footerText: {
+    fontFamily: fontFamilies.medium,
+    fontSize: 12,
+    fontWeight: '500',
+    color: colors.outlineDeep,
+    letterSpacing: 0.6,
+    textTransform: 'uppercase',
+  },
+});
