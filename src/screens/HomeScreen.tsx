@@ -13,6 +13,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
 import * as Location from 'expo-location';
+import { BirdBadgeFrame } from '../components/BirdBadgeFrame';
 import { MinimapHUD } from '../components/MinimapHUD';
 import { UrbanGardenStage } from '../components/UrbanGardenStage';
 import { CategoryBadge } from '../components/CategoryBadge';
@@ -25,7 +26,6 @@ import {
   ClassificationResult,
 } from '../types';
 
-// Sample nearby species for demo until Mumbai CSV is wired in
 const NEARBY_SPECIES = [
   { name: 'House Crow', sci: 'Corvus splendens', category: 'Bird' as const, count: 342 },
   { name: 'Common Myna', sci: 'Acridotheres tristis', category: 'Bird' as const, count: 287 },
@@ -50,9 +50,6 @@ export const HomeScreen: React.FC = () => {
 
   const explorerName = user ? user.displayName : 'Guest Explorer';
   const level = user ? user.level : 1;
-  const xpProgress = user
-    ? Math.min(100, Math.round((user.xp / user.xpToNextLevel) * 100))
-    : 24;
 
   const initials = user
     ? user.displayName
@@ -79,9 +76,7 @@ export const HomeScreen: React.FC = () => {
         accuracy: pos.coords.accuracy,
       };
       setLocation(coords);
-      setLocationStatus(
-        `${coords.latitude.toFixed(4)}, ${coords.longitude.toFixed(4)}`
-      );
+      setLocationStatus(`${coords.latitude.toFixed(4)}, ${coords.longitude.toFixed(4)}`);
       return coords;
     } catch {
       setLocationStatus('GPS unavailable');
@@ -206,45 +201,34 @@ export const HomeScreen: React.FC = () => {
         ]}
         pointerEvents="box-none"
       >
-        <TouchableOpacity
-          activeOpacity={0.85}
-          onPress={openAuthOrProfile}
-          style={styles.profilePill}
-          accessibilityRole="button"
-          accessibilityLabel="Open explorer profile or sign in"
-        >
-          <View style={styles.avatarBadge}>
-            {initials ? (
-              <Text style={styles.avatarInitials}>{initials}</Text>
-            ) : (
-              <Ionicons name="person" size={18} color={colors.surface} />
-            )}
-          </View>
+        {/* Single circular avatar + bird badge */}
+        <View style={styles.topLeftCluster} pointerEvents="box-none">
+          <BirdBadgeFrame
+            size={58}
+            initials={initials}
+            photoUri={(user as any)?.avatarUri ?? null}
+            frameStyle={(user as any)?.frameStyle ?? 'classic'}
+            onPress={openAuthOrProfile}
+          />
 
-          <View style={styles.profileInfo}>
-            <View style={styles.nameLevelRow}>
-              <Text style={styles.explorerName} numberOfLines={1}>
-                {explorerName}
-              </Text>
-              <View style={styles.levelChip}>
-                <Text style={styles.levelText}>LVL {level}</Text>
-              </View>
-            </View>
-
-            <View style={styles.xpTrack}>
-              <View style={[styles.xpFill, { width: `${xpProgress}%` }]} />
+          <View style={styles.nameChip}>
+            <Text style={styles.explorerName} numberOfLines={1}>
+              {explorerName}
+            </Text>
+            <View style={styles.levelChip}>
+              <Text style={styles.levelText}>LVL {level}</Text>
             </View>
           </View>
-        </TouchableOpacity>
+        </View>
 
         <MinimapHUD />
       </View>
 
-      {/* Main scroll content: Scan + Nearby */}
+      {/* Main scroll content */}
       <ScrollView
         contentContainerStyle={[
           styles.scrollContent,
-          { paddingBottom: spacing.section + insets.bottom },
+          { paddingBottom: spacing.section + insets.bottom + 40 },
         ]}
         showsVerticalScrollIndicator={false}
       >
@@ -259,7 +243,11 @@ export const HomeScreen: React.FC = () => {
                 <View style={styles.viewfinderRing}>
                   <Ionicons name="scan-outline" size={46} color={colors.surfaceCard} />
                 </View>
-                <Text style={styles.scanHint}>Point at a plant, bird, insect, or animal</Text>
+              </View>
+              <View style={styles.scanHintPill}>
+                <Text style={styles.scanHint}>
+                  Point at a plant, bird, insect, or animal
+                </Text>
               </View>
             </View>
           )}
@@ -380,44 +368,23 @@ const styles = StyleSheet.create({
     right: 0,
     zIndex: 10,
   },
-  profilePill: {
+  topLeftCluster: {
     flexDirection: 'row',
     alignItems: 'center',
+    gap: 8,
+  },
+  nameChip: {
     backgroundColor: 'rgba(255, 255, 255, 0.94)',
     borderRadius: radii.full,
-    paddingVertical: spacing.xs,
-    paddingLeft: spacing.xs,
-    paddingRight: spacing.md,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
     borderWidth: 1.5,
     borderColor: colors.outline,
-    maxWidth: '68%',
-    gap: spacing.xs + 2,
-    ...shadows.floating,
-  },
-  avatarBadge: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 2,
-    borderColor: colors.amber,
-  },
-  avatarInitials: {
-    fontFamily: fontFamilies.bold,
-    fontSize: 14,
-    fontWeight: '700',
-    color: colors.surface,
-  },
-  profileInfo: {
-    flexShrink: 1,
-    gap: 5,
-  },
-  nameLevelRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.xs,
+    gap: 6,
+    maxWidth: 170,
+    ...shadows.floating,
   },
   explorerName: {
     fontFamily: fontFamilies.semiBold,
@@ -438,20 +405,8 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: colors.ink,
   },
-  xpTrack: {
-    height: 6,
-    width: 112,
-    backgroundColor: colors.surfaceDim,
-    borderRadius: radii.full,
-    overflow: 'hidden',
-  },
-  xpFill: {
-    height: '100%',
-    backgroundColor: colors.primary,
-    borderRadius: radii.full,
-  },
   scrollContent: {
-    paddingTop: 110,
+    paddingTop: 132,
     paddingHorizontal: spacing.md,
     gap: spacing.md,
   },
@@ -475,15 +430,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   scanOverlay: {
-  position: 'absolute',
-  top: 0,
-  right: 0,
-  bottom: 0,
-  left: 0,
-  alignItems: 'center',
-  justifyContent: 'center',
-  backgroundColor: 'rgba(1, 22, 30, 0.28)',
-},
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(1, 22, 30, 0.22)',
+  },
   viewfinderRing: {
     width: 86,
     height: 86,
@@ -492,15 +447,22 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255,255,255,0.85)',
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: spacing.sm,
+  },
+  scanHintPill: {
+    position: 'absolute',
+    bottom: spacing.sm,
+    alignSelf: 'center',
+    backgroundColor: 'rgba(1, 22, 30, 0.72)',
+    paddingHorizontal: spacing.md,
+    paddingVertical: 6,
+    borderRadius: radii.full,
   },
   scanHint: {
     fontFamily: fontFamilies.semiBold,
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: '600',
     color: colors.surfaceCard,
     textAlign: 'center',
-    paddingHorizontal: spacing.lg,
   },
   gpsPill: {
     position: 'absolute',
