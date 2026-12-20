@@ -21,40 +21,48 @@ import {
   TaxonomicBreadcrumb,
 } from '../components/SpeciesTaxonomyDetails';
 import { useAppState } from '../context/AppStateContext';
-import { autoClassifySpecimen } from '../services/classifierService';
+import {
+  classifySpeciesImage,
+  getProviderLabelForCategory,
+} from '../services/classifierService';
 import { colors, fontFamilies, radii, shadows, spacing, typography } from '../theme/tokens';
 import {
+  CaptureCategoryInput,
   CapturedLocation,
   CaptureOrigin,
   ClassificationResult,
-  ClassificationSource,
   RootTabParamList,
 } from '../types';
 
-function getShortProviderName(source: ClassificationSource): string {
-  if (source === 'Pl@ntNet (Live)' || source === 'plantnet') return 'Pl@ntNet';
-  if (source === 'Insect.id (Live)') return 'Insect.id';
-  if (source === 'BioCLIP (Local)') return 'BioCLIP';
-  return 'Auto-Detect (Live)';
-}
+const CATEGORY_OPTIONS: {
+  key: CaptureCategoryInput;
+  label: string;
+  icon: keyof typeof Ionicons.glyphMap;
+}[] = [
+  { key: 'plant', label: 'Plant', icon: 'leaf-outline' },
+  { key: 'insect', label: 'Insect', icon: 'bug-outline' },
+  { key: 'bird', label: 'Bird', icon: 'paper-plane-outline' },
+  { key: 'animal', label: 'Animal', icon: 'paw-outline' },
+];
 
 export const CameraScreen: React.FC = () => {
   const navigation = useNavigation<BottomTabNavigationProp<RootTabParamList>>();
   const { addInventoryItem } = useAppState();
 
+  const [selectedCategory, setSelectedCategory] =
+    useState<CaptureCategoryInput>('plant');
   const [photoUri, setPhotoUri] = useState<string | null>(null);
   const [captureSource, setCaptureSource] = useState<CaptureOrigin>('camera');
   const [location, setLocation] = useState<CapturedLocation | undefined>(undefined);
   const [locationStatus, setLocationStatus] = useState<string | null>(null);
   const [classifying, setClassifying] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [noMatchMessage, setNoMatchMessage] = useState<string | null>(null);
   const [result, setResult] = useState<ClassificationResult | null>(null);
   const [savedToInventory, setSavedToInventory] = useState(false);
   const [saving, setSaving] = useState(false);
 
-  const statusBadgeText = result
-    ? getShortProviderName(result.source)
-    : 'Auto-Detect (Live)';
+  const statusBadgeText = getProviderLabelForCategory(selectedCategory);
 
   const captureGpsIfPermitted = async (): Promise<CapturedLocation | undefined> => {
     try {
@@ -85,12 +93,14 @@ export const CameraScreen: React.FC = () => {
   const processCapturedImage = async (
     uri: string,
     base64Data: string | null | undefined,
-    origin: CaptureOrigin
+    origin: CaptureOrigin,
+    targetCategory: CaptureCategoryInput
   ) => {
     setPhotoUri(uri);
     setCaptureSource(origin);
     setResult(null);
     setErrorMessage(null);
+    setNoMatchMessage(null);
     setSavedToInventory(false);
     setClassifying(true);
     setLocation(undefined);
@@ -99,9 +109,19 @@ export const CameraScreen: React.FC = () => {
     const gpsPromise = captureGpsIfPermitted();
 
     try {
-      const classification = await autoClassifySpecimen(uri, base64Data);
+      const outcome = await classifySpeciesImage(
+        uri,
+        targetCategory,
+        base64Data
+      );
       await gpsPromise;
-      setResult(classification);
+      if (outcome.status === 'matched') {
+        setResult(outcome);
+      } else if (outcome.status === 'no_match') {
+        setNoMatchMessage(outcome.message);
+      } else {
+        setErrorMessage(outcome.message);
+      }
     } catch (error) {
       await gpsPromise;
       setErrorMessage(
@@ -114,6 +134,16 @@ export const CameraScreen: React.FC = () => {
     }
   };
 
+  const handleResetScan = () => {
+    setPhotoUri(null);
+    setResult(null);
+    setErrorMessage(null);
+    setNoMatchMessage(null);
+    setSavedToInventory(false);
+    setLocation(undefined);
+    setLocationStatus(null);
+  };
+
   const handleTakePhoto = async () => {
     const permission = await ImagePicker.requestCameraPermissionsAsync();
     if (!permission.granted) {
@@ -124,18 +154,20 @@ export const CameraScreen: React.FC = () => {
       return;
     }
 
+    const activeCategory = selectedCategory;
     const picked = await ImagePicker.launchCameraAsync({
       mediaTypes: ['images'],
       allowsEditing: true,
       quality: 0.85,
-      base64: true,
+      base64: activeCategory === 'insect',
     });
 
     if (!picked.canceled && picked.assets[0]?.uri) {
       await processCapturedImage(
         picked.assets[0].uri,
         picked.assets[0].base64,
-        'camera'
+        'camera',
+        activeCategory
       );
     }
   };
@@ -150,17 +182,19 @@ export const CameraScreen: React.FC = () => {
       return;
     }
 
+    const activeCategory = selectedCategory;
     const picked = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ['images'],
       quality: 0.85,
-      base64: true,
+      base64: activeCategory === 'insect',
     });
 
     if (!picked.canceled && picked.assets[0]?.uri) {
       await processCapturedImage(
         picked.assets[0].uri,
         picked.assets[0].base64,
-        'gallery'
+        'gallery',
+        activeCategory
       );
     }
   };
@@ -196,7 +230,7 @@ export const CameraScreen: React.FC = () => {
           <View style={styles.headerTitleBlock}>
             <Text style={typography.headlineLg}>Field Scanner</Text>
             <Text style={typography.bodyMd}>
-              Capture or upload a specimen to auto-identify
+              Select a category, then capture or upload
             </Text>
           </View>
 
@@ -204,6 +238,42 @@ export const CameraScreen: React.FC = () => {
             <View style={styles.apiDot} />
             <Text style={styles.apiPillText}>{statusBadgeText}</Text>
           </View>
+        </View>
+
+        {/* 4-Option Category Selector */}
+        <View style={styles.categoryBar}>
+          {CATEGORY_OPTIONS.map((option) => {
+            const active = selectedCategory === option.key;
+            return (
+              <TouchableOpacity
+                key={option.key}
+                activeOpacity={0.84}
+                onPress={() => setSelectedCategory(option.key)}
+                disabled={classifying}
+                style={[
+                  styles.categoryBtn,
+                  active && styles.categoryBtnActive,
+                ]}
+                accessibilityRole="button"
+                accessibilityState={{ selected: active }}
+              >
+                <Ionicons
+                  name={option.icon}
+                  size={14}
+                  color={active ? colors.surface : colors.primary}
+                />
+                <Text
+                  style={[
+                    styles.categoryBtnText,
+                    active && styles.categoryBtnTextActive,
+                  ]}
+                  numberOfLines={1}
+                >
+                  {option.label}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
         </View>
 
         {/* Camera & Gallery Control Bar */}
@@ -238,7 +308,7 @@ export const CameraScreen: React.FC = () => {
             </View>
             <Text style={styles.emptyTitle}>Ready to Scan the Wild</Text>
             <Text style={styles.emptySubtitle}>
-              Take a live photo or upload from your gallery. BioQuest will automatically identify the species.
+              Choose Plant, Insect, Bird, or Animal above, then take a live photo or upload from Gallery.
             </Text>
           </View>
         ) : (
@@ -266,10 +336,30 @@ export const CameraScreen: React.FC = () => {
             {classifying ? (
               <View style={styles.loadingCard}>
                 <ActivityIndicator size="large" color={colors.primary} />
-                <Text style={typography.titleMd}>Auto-detecting species...</Text>
+                <Text style={typography.titleMd}>Identifying specimen...</Text>
                 <Text style={typography.bodyMd}>
-                  Triaging organism type and querying live taxonomy APIs
+                  Querying {statusBadgeText}
                 </Text>
+              </View>
+            ) : noMatchMessage ? (
+              <View style={styles.noMatchCard}>
+                <View style={styles.noMatchIconCircle}>
+                  <Ionicons
+                    name="search-outline"
+                    size={28}
+                    color={colors.primary}
+                  />
+                </View>
+                <Text style={styles.noMatchTitle}>No Clear Match</Text>
+                <Text style={styles.noMatchBody}>{noMatchMessage}</Text>
+                <TouchableOpacity
+                  activeOpacity={0.86}
+                  style={styles.tryAgainBtn}
+                  onPress={handleResetScan}
+                >
+                  <Ionicons name="camera-outline" size={18} color={colors.surfaceCard} />
+                  <Text style={styles.tryAgainBtnText}>Try Again</Text>
+                </TouchableOpacity>
               </View>
             ) : errorMessage ? (
               <View style={styles.errorCard}>
@@ -281,10 +371,10 @@ export const CameraScreen: React.FC = () => {
                 <TouchableOpacity
                   activeOpacity={0.86}
                   style={styles.retryBtn}
-                  onPress={handleTakePhoto}
+                  onPress={handleResetScan}
                 >
                   <Ionicons name="refresh" size={17} color={colors.surfaceCard} />
-                  <Text style={styles.retryBtnText}>Retry Capture</Text>
+                  <Text style={styles.retryBtnText}>Try Again</Text>
                 </TouchableOpacity>
               </View>
             ) : result ? (
@@ -426,6 +516,37 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '600',
     color: colors.ink,
+  },
+  categoryBar: {
+    flexDirection: 'row',
+    backgroundColor: colors.surfaceDim,
+    borderRadius: radii.lg,
+    padding: 4,
+    borderWidth: 1,
+    borderColor: colors.secondary,
+    gap: 4,
+  },
+  categoryBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+    paddingVertical: spacing.xs + 2,
+    paddingHorizontal: 4,
+    borderRadius: radii.md,
+  },
+  categoryBtnActive: {
+    backgroundColor: colors.primary,
+  },
+  categoryBtnText: {
+    fontFamily: fontFamilies.semiBold,
+    fontSize: 12,
+    fontWeight: '600',
+    color: colors.primary,
+  },
+  categoryBtnTextActive: {
+    color: colors.surface,
   },
   captureRow: {
     flexDirection: 'row',
@@ -595,6 +716,52 @@ const styles = StyleSheet.create({
   retryBtnText: {
     fontFamily: fontFamilies.semiBold,
     fontSize: 14,
+    fontWeight: '600',
+    color: colors.surfaceCard,
+  },
+  noMatchCard: {
+    backgroundColor: colors.surfaceCard,
+    borderRadius: radii.xl,
+    padding: spacing.page,
+    borderWidth: 1.5,
+    borderColor: colors.outline,
+    alignItems: 'center',
+    gap: spacing.sm,
+    ...shadows.card,
+  },
+  noMatchIconCircle: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    backgroundColor: colors.surface,
+    borderWidth: 1.5,
+    borderColor: colors.outline,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  noMatchTitle: {
+    ...typography.headlineMd,
+    color: colors.primary,
+    textAlign: 'center',
+  },
+  noMatchBody: {
+    ...typography.bodyMd,
+    textAlign: 'center',
+  },
+  tryAgainBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.xs,
+    backgroundColor: colors.primary,
+    borderRadius: radii.md,
+    paddingVertical: spacing.sm + 3,
+    paddingHorizontal: spacing.page,
+    marginTop: spacing.xxs,
+  },
+  tryAgainBtnText: {
+    fontFamily: fontFamilies.semiBold,
+    fontSize: 15,
     fontWeight: '600',
     color: colors.surfaceCard,
   },

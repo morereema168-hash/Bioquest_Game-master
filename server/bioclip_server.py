@@ -21,8 +21,11 @@ tokenizer = open_clip.get_tokenizer("hf-hub:imageomics/bioclip")
 model = model.to(device).eval()
 
 DEFAULT_LABELS = [
-    "dog", "cat", "squirrel", "pigeon", "sparrow", "hawk",
-    "butterfly", "honeybee", "ladybug", "beetle", "rose", "daisy"
+    "tiger", "lion", "leopard", "cheetah", "dog", "cat", "cow", "buffalo",
+    "goat", "horse", "monkey", "elephant", "deer", "fox", "bear", "rabbit",
+    "squirrel", "lizard", "snake", "turtle", "frog", "peacock", "sparrow",
+    "pigeon", "crow", "parrot", "eagle", "hawk", "owl", "kite", "myna",
+    "kingfisher", "flamingo", "heron", "egret", "duck", "robin"
 ]
 
 @app.get("/")
