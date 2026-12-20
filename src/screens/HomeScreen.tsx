@@ -23,6 +23,7 @@ import {
   SpeciesTaxonomyDetails,
   TaxonomicBreadcrumb,
 } from '../components/SpeciesTaxonomyDetails';
+import { SpecimenMapModal } from '../components/SpecimenMapModal';
 import { UrbanGardenStage } from '../components/UrbanGardenStage';
 import { useAppState } from '../context/AppStateContext';
 import {
@@ -60,8 +61,9 @@ const NEARBY_SPECIES = [
 export const HomeScreen: React.FC = () => {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<BottomTabNavigationProp<RootTabParamList>>();
-  const { user, openAuthOrProfile, addInventoryItem } = useAppState();
+  const { user, inventory, openAuthOrProfile, addInventoryItem } = useAppState();
 
+  const [mapModalVisible, setMapModalVisible] = useState(false);
   const [selectedCategory, setSelectedCategory] =
     useState<CaptureCategoryInput>('plant');
   const [photoUri, setPhotoUri] = useState<string | null>(null);
@@ -88,6 +90,13 @@ export const HomeScreen: React.FC = () => {
     : null;
 
   const activeProviderLabel = getProviderLabelForCategory(selectedCategory);
+
+  const pinnedSpecimenCount = inventory.filter(
+    (item) =>
+      item.location &&
+      Number.isFinite(item.location.latitude) &&
+      Number.isFinite(item.location.longitude)
+  ).length;
 
   const captureGpsIfPermitted = async (): Promise<CapturedLocation | undefined> => {
     try {
@@ -277,8 +286,16 @@ export const HomeScreen: React.FC = () => {
           </View>
         </View>
 
-        <MinimapHUD />
+        <MinimapHUD
+          onPress={() => setMapModalVisible(true)}
+          pinnedCount={pinnedSpecimenCount}
+        />
       </View>
+
+      <SpecimenMapModal
+        visible={mapModalVisible}
+        onClose={() => setMapModalVisible(false)}
+      />
 
       {/* Main scroll content: Scan + Nearby */}
       <ScrollView
